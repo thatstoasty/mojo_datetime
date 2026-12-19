@@ -167,7 +167,7 @@ struct _DTSpecIterator[origin: ImmOrigin](
     @always_inline
     def __next__(mut self) raises StopIteration -> Self.Element:
         var length = self._slice.byte_length()
-        var idx = self._slice.find("%")
+        var idx = self._slice.find("%").or_else(-1)
         if idx == -1 and length > 0:
             var value = self._slice
             self._slice = {
@@ -470,7 +470,7 @@ comptime _posix_days[calendar: Calendar]: Array[DayOfWeek[calendar], 7] = [
 struct LibCLocale(DTLocale):
     """A POSIX standard C locale via FFI with Libc."""
 
-    comptime _ptr = Optional[OpaquePointer[MutUntrackedOrigin]]
+    comptime _ptr = Optional[Pointer[NoneType, MutUntrackedOrigin]]
     var _loc: Self._ptr
 
     def __init__(out self, var locale_name: String) raises:
@@ -515,7 +515,7 @@ struct LibCLocale(DTLocale):
         external_call["freelocale", NoneType](self._loc)
 
     @always_inline
-    def _get_langinfo(self, item: Int32) -> StringSpan[ImmutAnyOrigin]:
+    def _get_langinfo(self, item: Int32) -> StringSpan[ImmUntrackedOrigin]:
         """Fetches a locale-specific string given an nl_item.
 
         If item is not valid, a pointer to an empty string is returned.
@@ -533,7 +533,7 @@ struct LibCLocale(DTLocale):
         [Reference](https://man7.org/linux/man-pages/man3/nl_langinfo.3.html).
         """
         var c_str = external_call[
-            "nl_langinfo_l", Pointer[c_char, ImmutAnyOrigin]
+            "nl_langinfo_l", Pointer[c_char, ImmUntrackedOrigin]
         ](item, self._loc)
         return StringSpan(unsafe_from_utf8={unsafe_from_ptr = c_str})
 
@@ -2160,9 +2160,9 @@ def _parse[
             offset = of
             read_from = _slice(read_from, start=length)
         elif c == FormatCode.Z.value[0]:
-            var idx = read_from.find(" ")
-            var maybe_tz_str = (
-                _slice(read_from, end=idx) if idx != -1 else read_from
+            var maybe_tz_str = _slice(
+                read_from,
+                end=read_from.find(" ").or_else(read_from.byte_length()),
             )
             # FIXME(#6513): for some reason support for this was blocked
             # var maybe_zone_info = global_constant[zone_info_dict]().get(
@@ -2361,9 +2361,9 @@ def _parse[
             offset = of
             read_from = _slice(read_from, start=length)
         elif c == FormatCode.Z.value[0]:
-            var idx = read_from.find(" ")
-            var maybe_tz_str = (
-                _slice(read_from, end=idx) if idx != -1 else read_from
+            var maybe_tz_str = _slice(
+                read_from,
+                end=read_from.find(" ").or_else(read_from.byte_length()),
             )
             # FIXME(#6513): for some reason support for this was blocked
             # var maybe_zone_info = global_constant[zone_info_dict]().get(

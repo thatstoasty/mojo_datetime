@@ -11,7 +11,7 @@
 # limitations under the License.
 # ===----------------------------------------------------------------------=== #
 """Nanosecond resolution `DateTime` module."""
-from std.time import time
+from std.time.time import _gettime_as_nsec_unix
 from std.utils import Variant
 from std.collections.optional import Optional
 
@@ -33,6 +33,9 @@ from .locale import (
 )
 from .zoneinfo import UTCZoneInfo, gregorian_zoneinfo
 from ._tz_naive_datetime import _TzNaiveDateTime
+
+comptime _CLOCK_REALTIME = 0
+"""The `CLOCK_REALTIME` clock id, which is 0 on both Linux and macOS."""
 
 
 # FIXME(https://github.com/modular/modular/issues/6485): make this TrivialRegisterPassable
@@ -1006,7 +1009,7 @@ struct DateTime[
     @always_inline
     @staticmethod
     def now() -> Self:
-        """Construct a datetime from `time._realtime_nanoseconds()`.
+        """Construct a datetime from the system's realtime clock.
 
         Returns:
             The result.
@@ -1014,7 +1017,9 @@ struct DateTime[
         # FIXME(https://github.com/modular/modular/issues/6606)
         return (
             Self.from_unix_epoch(
-                TimeDelta[SITimeUnit.NANOSECONDS](time._realtime_nanoseconds())
+                TimeDelta[SITimeUnit.NANOSECONDS](
+                    _gettime_as_nsec_unix(_CLOCK_REALTIME)
+                )
             )
             .to_calendar[Self.calendar]()
             .to_timezone[Self.timezone]()

@@ -365,7 +365,7 @@ the International Time Bureau.
 # ===----------------------------------------------------------------------=== #
 # Calendar
 # ===----------------------------------------------------------------------=== #
-comptime _m = UInt16.MAX
+comptime _m = UInt16.max
 
 
 trait Calendar(Defaultable, ImplicitlyCopyable, Movable, Writable):
